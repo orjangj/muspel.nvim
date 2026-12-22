@@ -41,6 +41,10 @@ The plugin sets no keymaps. Bind the commands below to keys you choose.
 includes `shared` issues whose `projects` field names it, as `muspel list -p <project>` does. Outside a linked
 checkout, the list holds every project, and a message says so.
 
+Each working directory is looked up once per session, so only the first listing waits for the lookup. If you
+link a checkout to another project while Neovim runs, restart Neovim to see it. A checkout that was not linked is
+looked up again on the next listing, so linking it takes effect at once.
+
 `:MuspelList! [args]` lists every project.
 
 The arguments go to `muspel list` unchanged, so `:MuspelList --status blocked` shows the blocked notes of your

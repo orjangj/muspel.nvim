@@ -17,6 +17,12 @@ local function wait_for_qf(prefix)
     end, 20)
 end
 
+local function count_lines(line)
+    return #vim.tbl_filter(function(l)
+        return l == line
+    end, log_lines())
+end
+
 local function wait_for_log(pattern)
     vim.wait(5000, function()
         return vim.iter(log_lines()):any(function(line)
@@ -60,6 +66,45 @@ describe("commands", function()
 
         eq(vim.tbl_contains(log_lines(), "muspel project which"), true)
         eq(vim.tbl_contains(log_lines(), "muspel list -p api --status open --json"), true)
+    end)
+
+    it("list looks up the current project once per working directory", function()
+        child.lua("vim.env.MUSPEL_TEST_PROJECT = 'api'")
+
+        child.cmd("MuspelList")
+        wait_for_qf("muspel list")
+        child.lua("vim.fn.setqflist({}, 'r', { title = '' })")
+        child.cmd("MuspelList")
+        wait_for_qf("muspel list")
+
+        eq(count_lines("muspel project which"), 1)
+        eq(count_lines("muspel list -p api --json"), 2)
+    end)
+
+    it("list looks up the project again in another working directory", function()
+        child.lua("vim.env.MUSPEL_TEST_PROJECT = 'api'")
+        child.cmd("MuspelList")
+        wait_for_qf("muspel list")
+        child.lua("vim.fn.setqflist({}, 'r', { title = '' })")
+
+        child.cmd("cd " .. vim.fn.tempname():match("^(.*)/"))
+        child.cmd("MuspelList")
+        wait_for_qf("muspel list")
+
+        eq(count_lines("muspel project which"), 2)
+    end)
+
+    it("list looks up an unlinked working directory again, so a link made later is seen", function()
+        child.cmd("MuspelList")
+        wait_for_qf("muspel list")
+        child.lua("vim.fn.setqflist({}, 'r', { title = '' })")
+
+        child.lua("vim.env.MUSPEL_TEST_PROJECT = 'api'")
+        child.cmd("MuspelList")
+        wait_for_qf("muspel list")
+
+        eq(count_lines("muspel project which"), 2)
+        eq(count_lines("muspel list -p api --json"), 1)
     end)
 
     it("MuspelList! lists every project without looking up the current one", function()

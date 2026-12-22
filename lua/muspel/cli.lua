@@ -42,17 +42,29 @@ function M.has_project(args)
     return false
 end
 
+-- Projects found by `muspel project which`, by working directory and realm arguments.
+local projects = {}
+
 ---Call on_done with the project of nvim's working directory from `muspel project which`, or nil and the CLI's
 ---message when the directory is not a linked checkout.
+---
+---A project found is kept for the rest of the session, so each directory is looked up once. A directory that is
+---not linked is looked up again next time, so a link made later is seen.
 function M.project(cmd, args, on_done)
-    local command = vim.list_extend({ cmd, "project", "which" }, M.realm_args(args))
-    vim.system(command, { text = true }, function(result)
+    local realm = M.realm_args(args)
+    local key = vim.fn.getcwd() .. "\0" .. table.concat(realm, "\0")
+    if projects[key] then
+        on_done(projects[key])
+        return
+    end
+    vim.system(vim.list_extend({ cmd, "project", "which" }, realm), { text = true }, function(result)
         vim.schedule(function()
             if result.code ~= 0 then
                 on_done(nil, vim.trim(result.stderr or ""))
                 return
             end
-            on_done(vim.trim(result.stdout))
+            projects[key] = vim.trim(result.stdout)
+            on_done(projects[key])
         end)
     end)
 end
