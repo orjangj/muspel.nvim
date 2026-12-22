@@ -47,3 +47,25 @@ describe("cli.realm_args", function()
         eq(cli.realm_args({ "-p", "api" }), {})
     end)
 end)
+
+describe("cli.has_project", function()
+    it("finds -p with its value apart", function()
+        eq(cli.has_project({ "--all", "-p", "api" }), true)
+    end)
+
+    it("finds -p with its value attached and --project in both forms", function()
+        eq({
+            cli.has_project({ "-papi" }),
+            cli.has_project({ "--project", "api" }),
+            cli.has_project({ "--project=api" }),
+        }, {
+            true,
+            true,
+            true,
+        })
+    end)
+
+    it("finds nothing in other arguments", function()
+        eq(cli.has_project({ "--status", "open", "--all" }), false)
+    end)
+end)

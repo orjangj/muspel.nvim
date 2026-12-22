@@ -8,7 +8,8 @@ vim.api.nvim_create_user_command("Muspel", function(cmd)
 end, {
     nargs = "+",
     range = true,
-    desc = "muspel: list notes, check the realm, send refs",
+    bang = true,
+    desc = "muspel: list notes (! for every project), check the realm, send refs",
     complete = function(arglead, cmdline)
         if #vim.split(cmdline, "%s+", { trimempty = true }) > (arglead == "" and 1 or 2) then
             return {}

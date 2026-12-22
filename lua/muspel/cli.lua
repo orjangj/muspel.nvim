@@ -38,6 +38,31 @@ function M.realm_args(args)
     return {}
 end
 
+---Whether args already name a project: `-p api`, `-papi`, `--project api` or `--project=api`.
+function M.has_project(args)
+    for _, arg in ipairs(args) do
+        if arg == "-p" or arg == "--project" or arg:match("^%-p.") or arg:match("^%-%-project=") then
+            return true
+        end
+    end
+    return false
+end
+
+---Call on_done with the project of nvim's working directory from `muspel project which`, or nil and the CLI's
+---message when the directory is not a linked checkout.
+function M.project(cmd, args, on_done)
+    local command = vim.list_extend({ cmd, "project", "which" }, M.realm_args(args))
+    vim.system(command, { text = true }, function(result)
+        vim.schedule(function()
+            if result.code ~= 0 then
+                on_done(nil, vim.trim(result.stderr or ""))
+                return
+            end
+            on_done(vim.trim(result.stdout))
+        end)
+    end)
+end
+
 ---Run `<cmd> <args>` and call on_done(stdout) on the main loop, or notify the error.
 function M.run(cmd, args, on_done)
     vim.system(vim.list_extend({ cmd }, args), { text = true }, function(result)

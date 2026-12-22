@@ -18,9 +18,7 @@ local function show_quickfix(title, items)
     vim.cmd("botright copen")
 end
 
----List notes with `muspel list --json <args>` in the configured picker.
-function M.list(args)
-    args = args or {}
+local function show_list(args)
     local opts = config.get()
     cli.json(opts.cmd, vim.list_extend({ "list" }, args), function(data, root)
         local list = entries.from_list(data, root)
@@ -38,6 +36,24 @@ function M.list(args)
             table.insert(items, { filename = e.path, lnum = 1, text = lines[i], user_data = { ref = e.ref } })
         end
         show_quickfix(table.concat(vim.list_extend({ LIST_TITLE }, args), " "), items)
+    end)
+end
+
+---List notes with `muspel list --json <args>` in the configured picker: the notes of nvim's current project, or
+---of every project when all is set, args name a project, or the working directory is not a linked checkout.
+function M.list(args, all)
+    args = args or {}
+    if all or cli.has_project(args) then
+        show_list(args)
+        return
+    end
+    cli.project(config.get().cmd, args, function(project)
+        if not project then
+            vim.notify("muspel: " .. vim.fn.getcwd() .. " is not linked to a project; listing every project")
+            show_list(args)
+            return
+        end
+        show_list(vim.list_extend({ "-p", project }, args))
     end)
 end
 
@@ -92,8 +108,8 @@ end
 ---The :Muspel command.
 function M.command(cmd)
     local sub, args = cmd.fargs[1], vim.list_slice(cmd.fargs, 2)
-    if sub == "list" then
-        M.list(args)
+    if sub == "list" or sub == "list!" then
+        M.list(args, cmd.bang or sub == "list!")
     elseif sub == "check" then
         M.check(args)
     elseif sub == "send" then

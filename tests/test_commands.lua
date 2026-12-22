@@ -52,6 +52,54 @@ describe(":Muspel", function()
         eq(vim.tbl_contains(log_lines(), "muspel list -p api --json"), true)
     end)
 
+    it("list looks up the current project and lists only its notes", function()
+        child.lua("vim.env.MUSPEL_TEST_PROJECT = 'api'")
+
+        child.cmd("Muspel list --status open")
+        wait_for_qf("muspel list")
+
+        eq(vim.tbl_contains(log_lines(), "muspel project which"), true)
+        eq(vim.tbl_contains(log_lines(), "muspel list -p api --status open --json"), true)
+    end)
+
+    it("list! lists every project without looking up the current one", function()
+        child.lua("vim.env.MUSPEL_TEST_PROJECT = 'api'")
+
+        child.cmd("Muspel! list")
+        wait_for_qf("muspel list")
+
+        eq(vim.tbl_contains(log_lines(), "muspel list --json"), true)
+        eq(vim.tbl_contains(log_lines(), "muspel project which"), false)
+    end)
+
+    it("list! with the bang on the subcommand also lists every project", function()
+        child.lua("vim.env.MUSPEL_TEST_PROJECT = 'api'")
+
+        child.cmd("Muspel list!")
+        wait_for_qf("muspel list")
+
+        eq(vim.tbl_contains(log_lines(), "muspel list --json"), true)
+        eq(vim.tbl_contains(log_lines(), "muspel project which"), false)
+    end)
+
+    it("list with -p keeps it and does not look up the current project", function()
+        child.lua("vim.env.MUSPEL_TEST_PROJECT = 'web'")
+
+        child.cmd("Muspel list -p api")
+        wait_for_qf("muspel list")
+
+        eq(vim.tbl_contains(log_lines(), "muspel list -p api --json"), true)
+        eq(vim.tbl_contains(log_lines(), "muspel project which"), false)
+    end)
+
+    it("list outside a linked checkout lists every project and says why", function()
+        child.cmd("Muspel list")
+        wait_for_qf("muspel list")
+
+        eq(vim.tbl_contains(log_lines(), "muspel list --json"), true)
+        eq(messages():match("not linked to a project; listing every project") ~= nil, true)
+    end)
+
     it("list points each quickfix item at the note under the realm", function()
         child.cmd("Muspel list")
         wait_for_qf("muspel list")

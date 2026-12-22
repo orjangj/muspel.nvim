@@ -36,8 +36,16 @@ The plugin sets no keymaps. Bind the commands below to keys you choose.
 
 ## Commands
 
-`:Muspel list [args]` lists open epics, issues and todos, in the order of the `muspel list` table. The arguments go
-to `muspel list` unchanged, so `:Muspel list -p api --status blocked` shows the blocked notes of project `api`.
+`:Muspel list [args]` lists the open epics, issues and todos of the project you work in, in the order of the
+`muspel list` table. The project is the one `muspel project which` names for Neovim's working directory. It
+includes `shared` issues whose `projects` field names it, as `muspel list -p <project>` does. Outside a linked
+checkout, the list holds every project, and a message says so.
+
+`:Muspel list! [args]` (or `:Muspel! list`) lists every project.
+
+The arguments go to `muspel list` unchanged, so `:Muspel list --status blocked` shows the blocked notes of your
+project. An argument that names a project, such as `-p api`, takes the place of the lookup.
+
 Each line shows the ref, kind, status, plan or due date, and title:
 
 ```
