@@ -1,0 +1,6 @@
+#!/bin/sh
+# A stand-in for tmux: logs its arguments, and the text it reads from stdin for load-buffer.
+echo "tmux $*" >> "$MUSPEL_TEST_LOG"
+if [ "$1" = load-buffer ]; then
+    printf 'stdin %s\n' "$(cat)" >> "$MUSPEL_TEST_LOG"
+fi

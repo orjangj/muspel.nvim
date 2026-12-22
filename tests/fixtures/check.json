@@ -1,0 +1,7 @@
+{
+  "version": 4,
+  "check": true,
+  "findings": [
+    {"path": "projects/api/issues/1-add-retries.md", "level": "warning", "message": "not scored"}
+  ]
+}

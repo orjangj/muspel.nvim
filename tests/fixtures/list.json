@@ -1,0 +1,12 @@
+{
+  "version": 4,
+  "drafts": [],
+  "epics": [],
+  "issues": [
+    {"path": "projects/api/issues/1-add-retries.md", "project": "api", "ref": "api:1", "title": "Add retries",
+     "status": "open", "blocked": false, "plan": "next", "type": "feature"},
+    {"path": "projects/api/issues/2-fix-login.md", "project": "api", "ref": "api:2", "title": "Fix login",
+     "status": "open", "blocked": false, "plan": "now", "type": "bug"}
+  ],
+  "todos": []
+}

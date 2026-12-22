@@ -1,0 +1,118 @@
+local eq = MiniTest.expect.equality
+
+local ROOT = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h")
+local BIN = ROOT .. "/tests/fixtures/bin"
+
+local child = MiniTest.new_child_neovim()
+local log
+
+local function log_lines()
+    return vim.fn.filereadable(log) == 1 and vim.fn.readfile(log) or {}
+end
+
+-- Wait until the child's quickfix list has a title starting with prefix; the CLI runs asynchronously.
+local function wait_for_qf(prefix)
+    vim.wait(5000, function()
+        return vim.startswith(child.lua_get("vim.fn.getqflist({ title = 1 }).title"), prefix)
+    end, 20)
+end
+
+local function wait_for_log(pattern)
+    vim.wait(5000, function()
+        return vim.iter(log_lines()):any(function(line)
+            return line:match(pattern) ~= nil
+        end)
+    end, 20)
+end
+
+local function messages()
+    return child.cmd_capture("messages")
+end
+
+describe(":Muspel", function()
+    before_each(function()
+        log = vim.fn.tempname()
+        child.restart({ "-u", ROOT .. "/tests/minimal_init.lua" })
+        child.lua("vim.env.PATH = ...", { BIN .. ":" .. vim.env.PATH })
+        child.lua("vim.env.MUSPEL_TEST_LOG = ...", { log })
+        child.lua("vim.cmd.runtime('plugin/muspel.lua')")
+        child.lua("require('muspel').setup(...)", { { handoff = { provider = "tmux", target = "%9" } } })
+    end)
+
+    after_each(function()
+        child.stop()
+    end)
+
+    it("list passes its arguments to muspel list --json and fills the quickfix list", function()
+        child.cmd("Muspel list -p api")
+        wait_for_qf("muspel list")
+
+        local items = child.lua_get("vim.tbl_map(function(i) return i.text end, vim.fn.getqflist())")
+        eq(items, { "api:1  issue  open  next  Add retries", "api:2  issue  open  now   Fix login" })
+        eq(vim.tbl_contains(log_lines(), "muspel list -p api --json"), true)
+    end)
+
+    it("list points each quickfix item at the note under the realm", function()
+        child.cmd("Muspel list")
+        wait_for_qf("muspel list")
+
+        eq(child.lua_get("vim.fn.bufname(vim.fn.getqflist()[1].bufnr)"), "/realm/projects/api/issues/1-add-retries.md")
+    end)
+
+    it("check puts forge findings in the quickfix list", function()
+        child.cmd("Muspel check")
+        wait_for_qf("muspel check")
+
+        eq(child.lua_get("vim.fn.getqflist()[1].text"), "not scored")
+        eq(child.lua_get("vim.fn.getqflist()[1].type"), "W")
+        eq(vim.tbl_contains(log_lines(), "muspel forge --check --json"), true)
+    end)
+
+    it("send pastes the refs of the selected quickfix lines into the tmux pane", function()
+        child.cmd("Muspel list")
+        wait_for_qf("muspel list")
+        child.cmd("copen")
+
+        child.cmd("1,2Muspel send")
+        wait_for_log("^tmux paste%-buffer")
+
+        eq(vim.tbl_contains(log_lines(), "stdin api:1 api:2"), true)
+        eq(vim.tbl_contains(log_lines(), "tmux paste-buffer -p -d -b muspel -t %9"), true)
+    end)
+
+    it("send hands off the note in the current buffer", function()
+        local note = vim.fn.tempname() .. "/projects/web/issues/7-x.md"
+        vim.fn.mkdir(vim.fn.fnamemodify(note, ":h"), "p")
+        vim.fn.writefile({ "---", "id: 7", "---", "# X" }, note)
+        child.cmd("edit " .. note)
+
+        child.cmd("Muspel send")
+        wait_for_log("^tmux paste%-buffer")
+
+        eq(vim.tbl_contains(log_lines(), "stdin web:7"), true)
+    end)
+
+    it("send without a hand-off says so and runs nothing", function()
+        child.lua("require('muspel').setup({})")
+        child.cmd("Muspel list")
+        wait_for_qf("muspel list")
+        child.cmd("copen")
+
+        child.cmd("Muspel send")
+
+        eq(messages():match("hand%-off is not configured") ~= nil, true)
+        eq(
+            vim.iter(log_lines()):any(function(line)
+                return vim.startswith(line, "tmux")
+            end),
+            false
+        )
+    end)
+
+    it("an unknown subcommand is an error that names the subcommands", function()
+        local ok, err = pcall(child.cmd, "Muspel frobnicate")
+
+        eq(ok, false)
+        eq(tostring(err):match("list, check, send") ~= nil, true)
+    end)
+end)
