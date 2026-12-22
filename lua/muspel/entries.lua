@@ -7,22 +7,11 @@ local function status(row)
     return (row.status == "open" and row.blocked) and "blocked" or row.status
 end
 
--- The first value that is set: neither nil nor an empty string.
-local function first_set(...)
-    for i = 1, select("#", ...) do
-        local value = select(i, ...)
-        if value ~= nil and value ~= "" then
-            return value
-        end
-    end
-    return "-"
-end
-
 local function when(kind, row)
     if kind == "issue" then
-        return row.status == "open" and first_set(row.plan) or "-"
+        return row.status == "open" and row.plan or "-"
     end
-    return first_set(row.effective_due, row.due)
+    return row.effective_due or row.due or "-"
 end
 
 ---The notes of a `muspel list --json` result, in the order of the `muspel list` table: by project, then epics,
@@ -47,7 +36,7 @@ function M.from_list(data, root)
                     table.insert(result, {
                         ref = row.ref,
                         kind = kind,
-                        status = first_set(status(row)),
+                        status = status(row) or "-",
                         when = when(kind, row),
                         title = row.title,
                         path = root .. "/" .. row.path,

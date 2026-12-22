@@ -5,7 +5,7 @@ M.ROOT = "/realm"
 -- A `muspel list --json` result with one note of each kind in two projects.
 function M.list_data()
     return {
-        version = 4,
+        version = 5,
         drafts = {
             { path = "projects/api/drafts/9-idea.md", project = "api", ref = "api:9", title = "Idea", id = 9 },
         },
