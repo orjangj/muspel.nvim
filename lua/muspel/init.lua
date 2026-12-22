@@ -5,8 +5,6 @@ local refs = require("muspel.refs")
 
 local M = {}
 
-M.SUBCOMMANDS = { "list", "check", "send" }
-
 local LIST_TITLE = "muspel list"
 
 function M.setup(opts)
@@ -103,20 +101,6 @@ function M.send(list)
         return
     end
     require("muspel.tmux").send(refs.text(list, opts.format), opts.handoff)
-end
-
----The :Muspel command.
-function M.command(cmd)
-    local sub, args = cmd.fargs[1], vim.list_slice(cmd.fargs, 2)
-    if sub == "list" or sub == "list!" then
-        M.list(args, cmd.bang or sub == "list!")
-    elseif sub == "check" then
-        M.check(args)
-    elseif sub == "send" then
-        M.send(M.selected_refs(cmd.line1, cmd.line2))
-    else
-        error("muspel: unknown subcommand '" .. tostring(sub) .. "'; use one of " .. table.concat(M.SUBCOMMANDS, ", "))
-    end
 end
 
 return M

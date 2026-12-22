@@ -29,7 +29,7 @@ local function messages()
     return child.cmd_capture("messages")
 end
 
-describe(":Muspel", function()
+describe("commands", function()
     before_each(function()
         log = vim.fn.tempname()
         child.restart({ "-u", ROOT .. "/tests/minimal_init.lua" })
@@ -44,7 +44,7 @@ describe(":Muspel", function()
     end)
 
     it("list passes its arguments to muspel list --json and fills the quickfix list", function()
-        child.cmd("Muspel list -p api")
+        child.cmd("MuspelList -p api")
         wait_for_qf("muspel list")
 
         local items = child.lua_get("vim.tbl_map(function(i) return i.text end, vim.fn.getqflist())")
@@ -55,27 +55,17 @@ describe(":Muspel", function()
     it("list looks up the current project and lists only its notes", function()
         child.lua("vim.env.MUSPEL_TEST_PROJECT = 'api'")
 
-        child.cmd("Muspel list --status open")
+        child.cmd("MuspelList --status open")
         wait_for_qf("muspel list")
 
         eq(vim.tbl_contains(log_lines(), "muspel project which"), true)
         eq(vim.tbl_contains(log_lines(), "muspel list -p api --status open --json"), true)
     end)
 
-    it("list! lists every project without looking up the current one", function()
+    it("MuspelList! lists every project without looking up the current one", function()
         child.lua("vim.env.MUSPEL_TEST_PROJECT = 'api'")
 
-        child.cmd("Muspel! list")
-        wait_for_qf("muspel list")
-
-        eq(vim.tbl_contains(log_lines(), "muspel list --json"), true)
-        eq(vim.tbl_contains(log_lines(), "muspel project which"), false)
-    end)
-
-    it("list! with the bang on the subcommand also lists every project", function()
-        child.lua("vim.env.MUSPEL_TEST_PROJECT = 'api'")
-
-        child.cmd("Muspel list!")
+        child.cmd("MuspelList!")
         wait_for_qf("muspel list")
 
         eq(vim.tbl_contains(log_lines(), "muspel list --json"), true)
@@ -85,7 +75,7 @@ describe(":Muspel", function()
     it("list with -p keeps it and does not look up the current project", function()
         child.lua("vim.env.MUSPEL_TEST_PROJECT = 'web'")
 
-        child.cmd("Muspel list -p api")
+        child.cmd("MuspelList -p api")
         wait_for_qf("muspel list")
 
         eq(vim.tbl_contains(log_lines(), "muspel list -p api --json"), true)
@@ -93,7 +83,7 @@ describe(":Muspel", function()
     end)
 
     it("list outside a linked checkout lists every project and says why", function()
-        child.cmd("Muspel list")
+        child.cmd("MuspelList")
         wait_for_qf("muspel list")
 
         eq(vim.tbl_contains(log_lines(), "muspel list --json"), true)
@@ -101,14 +91,14 @@ describe(":Muspel", function()
     end)
 
     it("list points each quickfix item at the note under the realm", function()
-        child.cmd("Muspel list")
+        child.cmd("MuspelList")
         wait_for_qf("muspel list")
 
         eq(child.lua_get("vim.fn.bufname(vim.fn.getqflist()[1].bufnr)"), "/realm/projects/api/issues/1-add-retries.md")
     end)
 
     it("check puts forge findings in the quickfix list", function()
-        child.cmd("Muspel check")
+        child.cmd("MuspelCheck")
         wait_for_qf("muspel check")
 
         eq(child.lua_get("vim.fn.getqflist()[1].text"), "not scored")
@@ -117,11 +107,11 @@ describe(":Muspel", function()
     end)
 
     it("send pastes the refs of the selected quickfix lines into the tmux pane", function()
-        child.cmd("Muspel list")
+        child.cmd("MuspelList")
         wait_for_qf("muspel list")
         child.cmd("copen")
 
-        child.cmd("1,2Muspel send")
+        child.cmd("1,2MuspelSend")
         wait_for_log("^tmux paste%-buffer")
 
         eq(vim.tbl_contains(log_lines(), "stdin api:1 api:2"), true)
@@ -134,7 +124,7 @@ describe(":Muspel", function()
         vim.fn.writefile({ "---", "id: 7", "---", "# X" }, note)
         child.cmd("edit " .. note)
 
-        child.cmd("Muspel send")
+        child.cmd("MuspelSend")
         wait_for_log("^tmux paste%-buffer")
 
         eq(vim.tbl_contains(log_lines(), "stdin web:7"), true)
@@ -142,11 +132,11 @@ describe(":Muspel", function()
 
     it("send without a hand-off says so and runs nothing", function()
         child.lua("require('muspel').setup({})")
-        child.cmd("Muspel list")
+        child.cmd("MuspelList")
         wait_for_qf("muspel list")
         child.cmd("copen")
 
-        child.cmd("Muspel send")
+        child.cmd("MuspelSend")
 
         eq(messages():match("hand%-off is not configured") ~= nil, true)
         eq(
@@ -155,12 +145,5 @@ describe(":Muspel", function()
             end),
             false
         )
-    end)
-
-    it("an unknown subcommand is an error that names the subcommands", function()
-        local ok, err = pcall(child.cmd, "Muspel frobnicate")
-
-        eq(ok, false)
-        eq(tostring(err):match("list, check, send") ~= nil, true)
     end)
 end)

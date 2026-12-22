@@ -3,19 +3,17 @@ if vim.g.loaded_muspel then
 end
 vim.g.loaded_muspel = true
 
-vim.api.nvim_create_user_command("Muspel", function(cmd)
-    require("muspel").command(cmd)
-end, {
-    nargs = "+",
-    range = true,
-    bang = true,
-    desc = "muspel: list notes (! for every project), check the realm, send refs",
-    complete = function(arglead, cmdline)
-        if #vim.split(cmdline, "%s+", { trimempty = true }) > (arglead == "" and 1 or 2) then
-            return {}
-        end
-        return vim.tbl_filter(function(sub)
-            return vim.startswith(sub, arglead)
-        end, require("muspel").SUBCOMMANDS)
-    end,
-})
+local command = vim.api.nvim_create_user_command
+
+command("MuspelList", function(cmd)
+    require("muspel").list(cmd.fargs, cmd.bang)
+end, { nargs = "*", bang = true, desc = "muspel: list this project's notes; ! for every project" })
+
+command("MuspelCheck", function(cmd)
+    require("muspel").check(cmd.fargs)
+end, { nargs = "*", desc = "muspel: forge findings in the quickfix list" })
+
+command("MuspelSend", function(cmd)
+    local muspel = require("muspel")
+    muspel.send(muspel.selected_refs(cmd.line1, cmd.line2))
+end, { range = true, desc = "muspel: send note refs to the hand-off pane" })

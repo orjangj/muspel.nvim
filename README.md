@@ -13,7 +13,7 @@ With lazy.nvim:
 ```lua
 {
     dir = "~/projects/git/muspel.nvim",
-    cmd = "Muspel",
+    cmd = { "MuspelList", "MuspelCheck", "MuspelSend" },
     opts = {
         picker = "telescope",
         handoff = { provider = "tmux", target = "!" },
@@ -26,8 +26,8 @@ Every option, with its default:
 ```lua
 require("muspel").setup({
     cmd = "muspel",       -- the muspel command, or a path to it
-    picker = "quickfix",  -- where :Muspel list shows notes: "quickfix" or "telescope"
-    handoff = nil,        -- where :Muspel send pastes refs; nil turns hand-off off
+    picker = "quickfix",  -- where :MuspelList shows notes: "quickfix" or "telescope"
+    handoff = nil,        -- where :MuspelSend pastes refs; nil turns hand-off off
     format = nil,         -- function(refs) returning the text to send
 })
 ```
@@ -36,14 +36,14 @@ The plugin sets no keymaps. Bind the commands below to keys you choose.
 
 ## Commands
 
-`:Muspel list [args]` lists the open epics, issues and todos of the project you work in, in the order of the
+`:MuspelList [args]` lists the open epics, issues and todos of the project you work in, in the order of the
 `muspel list` table. The project is the one `muspel project which` names for Neovim's working directory. It
 includes `shared` issues whose `projects` field names it, as `muspel list -p <project>` does. Outside a linked
 checkout, the list holds every project, and a message says so.
 
-`:Muspel list! [args]` (or `:Muspel! list`) lists every project.
+`:MuspelList! [args]` lists every project.
 
-The arguments go to `muspel list` unchanged, so `:Muspel list --status blocked` shows the blocked notes of your
+The arguments go to `muspel list` unchanged, so `:MuspelList --status blocked` shows the blocked notes of your
 project. An argument that names a project, such as `-p api`, takes the place of the lookup.
 
 Each line shows the ref, kind, status, plan or due date, and title:
@@ -57,10 +57,10 @@ api:4  todo   open     2027-01-10  Renew cert
 In the quickfix list, Enter opens the note. In Telescope, the preview shows the note, Tab marks several notes, and
 `<C-s>` sends the marked notes, or the one under the cursor.
 
-`:Muspel check` runs `muspel forge --check` and puts each warning and error in the quickfix list, at the note it is
+`:MuspelCheck` runs `muspel forge --check` and puts each warning and error in the quickfix list, at the note it is
 about. It uses the quickfix list whichever picker is set, because findings are something to work through.
 
-`:Muspel send` pastes the refs of notes into the hand-off pane. In the quickfix window of a `:Muspel list`, it sends
+`:MuspelSend` pastes the refs of notes into the hand-off pane. In the quickfix window of a `:MuspelList`, it sends
 the line under the cursor, or every line of a visual selection. In a note's buffer, it sends that note. The text is
 the refs joined by spaces, `api:1 api:2`, unless `format` builds another:
 
@@ -72,7 +72,7 @@ end
 
 ## Hand-off
 
-Hand-off is off until you set `handoff`. With it off, `:Muspel send` says so and sends nothing.
+Hand-off is off until you set `handoff`. With it off, `:MuspelSend` says so and sends nothing.
 
 The `tmux` provider pastes into a tmux pane. `target` names the pane in any form `tmux -t` takes; the default `!`
 is the pane you were in last. The text arrives as one bracketed paste, so it lands in the agent's prompt without
