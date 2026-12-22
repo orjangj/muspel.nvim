@@ -1,5 +1,6 @@
 {
   "version": 5,
+  "realm": "/realm",
   "drafts": [],
   "epics": [],
   "issues": [

@@ -90,6 +90,13 @@ describe("commands", function()
         eq(messages():match("not linked to a project; listing every project") ~= nil, true)
     end)
 
+    it("list runs no muspel realm which: the JSON names the realm", function()
+        child.cmd("MuspelList -p api")
+        wait_for_qf("muspel list")
+
+        eq(log_lines(), { "muspel list -p api --json" })
+    end)
+
     it("list points each quickfix item at the note under the realm", function()
         child.cmd("MuspelList")
         wait_for_qf("muspel list")

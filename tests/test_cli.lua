@@ -24,16 +24,6 @@ describe("cli.decode", function()
     end)
 end)
 
-describe("cli.realm_root", function()
-    it("takes the path before the reason", function()
-        eq(cli.realm_root("/home/me/notes/muspel (your realm)\n"), "/home/me/notes/muspel")
-    end)
-
-    it("keeps a path with spaces", function()
-        eq(cli.realm_root("/home/me/my notes (MUSPEL_REALM)\n"), "/home/me/my notes")
-    end)
-end)
-
 describe("cli.realm_args", function()
     it("keeps --realm and its value from the list arguments", function()
         eq(cli.realm_args({ "-p", "api", "--realm", "/r", "--all" }), { "--realm", "/r" })

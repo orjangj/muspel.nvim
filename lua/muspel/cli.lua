@@ -19,13 +19,7 @@ function M.decode(stdout)
     return data
 end
 
----The realm path from `muspel realm which`, which prints `<path> (<reason>)`.
-function M.realm_root(stdout)
-    local line = vim.split(stdout, "\n", { plain = true })[1]
-    return (line:gsub("%s+%b()%s*$", ""))
-end
-
----The `--realm` arguments among args, so `realm which` resolves the same realm as the listing.
+---The `--realm` arguments among args, so `project which` resolves the same realm as the listing.
 function M.realm_args(args)
     for i, arg in ipairs(args) do
         if arg == "--realm" and args[i + 1] then
@@ -76,17 +70,15 @@ function M.run(cmd, args, on_done)
     end)
 end
 
----Run a `--json` command and the matching `realm which`, then call on_done(data, root).
+---Run a `--json` command, then call on_done(data, realm) with the realm path the document names.
 function M.json(cmd, args, on_done)
-    M.run(cmd, vim.list_extend({ "realm", "which" }, M.realm_args(args)), function(which)
-        M.run(cmd, vim.list_extend(vim.deepcopy(args), { "--json" }), function(stdout)
-            local data, err = M.decode(stdout)
-            if not data then
-                vim.notify(err, vim.log.levels.ERROR)
-                return
-            end
-            on_done(data, M.realm_root(which))
-        end)
+    M.run(cmd, vim.list_extend(vim.deepcopy(args), { "--json" }), function(stdout)
+        local data, err = M.decode(stdout)
+        if not data then
+            vim.notify(err, vim.log.levels.ERROR)
+            return
+        end
+        on_done(data, data.realm)
     end)
 end
 

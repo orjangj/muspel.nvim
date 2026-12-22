@@ -3,7 +3,6 @@
 here=$(dirname "$0")
 echo "muspel $*" >> "$MUSPEL_TEST_LOG"
 case "$1" in
-    realm) echo "/realm (test)" ;;
     list) cat "$here/../list.json" ;;
     forge) cat "$here/../check.json" ;;
     project)
