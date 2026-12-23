@@ -48,13 +48,14 @@ looked up again on the next listing, so linking it takes effect at once.
 `:MuspelList! [args]` lists every project.
 
 The arguments go to `muspel list` unchanged, so `:MuspelList --status blocked` shows the blocked notes of your
-project. An argument that names a project, such as `-p api`, takes the place of the lookup.
+project, and `:MuspelList --status draft` its drafts: issues without a type or a full score. An argument that names a project, such as `-p api`, takes the place of the lookup.
 
 Each line shows the ref, kind, status, plan or due date, and title:
 
 ```
 api:1  issue  open     next        Add retries
 api:2  issue  blocked  now         Fix login
+api:9  issue  draft    backlog     Retry on timeouts
 api:4  todo   open     2027-01-10  Renew cert
 ```
 

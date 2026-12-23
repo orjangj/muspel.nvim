@@ -5,7 +5,7 @@ local helpers = require("tests.helpers")
 
 describe("entries.from_list", function()
     it("gives no entries for an empty list", function()
-        local data = { version = 5, drafts = {}, epics = {}, issues = {}, todos = {} }
+        local data = { version = 6, epics = {}, issues = {}, todos = {} }
 
         eq(entries.from_list(data, helpers.ROOT), {})
     end)
@@ -15,21 +15,15 @@ describe("entries.from_list", function()
             return e.ref
         end, entries.from_list(helpers.list_data(), helpers.ROOT))
 
-        eq(refs, { "api:1", "api:3", "api:4", "web:2", "web:5" })
+        eq(refs, { "api:1", "api:3", "api:9", "api:4", "web:2", "web:5" })
     end)
 
-    it("leaves drafts out, as the muspel list table does", function()
-        local result = entries.from_list(helpers.list_data(), helpers.ROOT)
+    it("lists a draft among the issues with draft as its status", function()
+        local draft = vim.tbl_filter(function(e)
+            return e.ref == "api:9"
+        end, entries.from_list(helpers.list_data(), helpers.ROOT))[1]
 
-        eq(
-            vim.tbl_contains(
-                vim.tbl_map(function(e)
-                    return e.ref
-                end, result),
-                "api:9"
-            ),
-            false
-        )
+        eq({ draft.kind, draft.status, draft.when }, { "issue", "draft", "backlog" })
     end)
 
     it("makes the path absolute under the realm root", function()
@@ -54,7 +48,7 @@ end)
 describe("entries.from_list with unset fields", function()
     it("shows - for an epic without a due date", function()
         local data = {
-            version = 5,
+            version = 6,
             epics = {
                 {
                     path = "projects/api/epics/1-e.md",
@@ -77,14 +71,14 @@ describe("entries.text", function()
         local lines = entries.text(list)
 
         eq(lines[1], "api:1  issue  open     next        Add retries")
-        eq(lines[5], "web:5  issue  blocked  now         Fix login")
+        eq(lines[6], "web:5  issue  blocked  now         Fix login")
     end)
 end)
 
 describe("entries.from_findings", function()
     it("turns each finding into a quickfix item at the note's first line", function()
         local data = {
-            version = 5,
+            version = 6,
             findings = {
                 { path = "projects/api/issues/1-a.md", level = "warning", message = "not scored" },
                 { path = "projects/api/issues/2-b.md", level = "error", message = "bad due" },

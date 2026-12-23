@@ -3,7 +3,12 @@ local M = {}
 
 local KINDS = { { "epic", "epics" }, { "issue", "issues" }, { "todo", "todos" } }
 
+---The status the `muspel list` table shows: `draft` for an open issue that is not ranked yet, `blocked` for an open
+---note that waits for open work, else the stored status.
 local function status(row)
+    if row.status == "open" and row.draft then
+        return "draft"
+    end
     return (row.status == "open" and row.blocked) and "blocked" or row.status
 end
 
@@ -15,7 +20,7 @@ local function when(kind, row)
 end
 
 ---The notes of a `muspel list --json` result, in the order of the `muspel list` table: by project, then epics,
----issues and todos, each in the list's own order. Drafts are left out, as the table leaves them out.
+---issues and todos, each in the list's own order. Drafts are among the issues and epics.
 function M.from_list(data, root)
     local projects, seen = {}, {}
     for _, pair in ipairs(KINDS) do

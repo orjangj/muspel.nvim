@@ -1,7 +1,6 @@
 {
-  "version": 5,
+  "version": 6,
   "realm": "/realm",
-  "drafts": [],
   "epics": [],
   "issues": [
     {"path": "projects/api/issues/1-add-retries.md", "project": "api", "ref": "api:1", "title": "Add retries",
