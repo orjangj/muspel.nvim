@@ -2,49 +2,35 @@ local M = {}
 
 M.ROOT = "/realm"
 
--- A `muspel list --json` result with one note of each kind in two projects.
+-- A `muspel list --json` result in two projects, in the order of the `muspel list` table: per project its epics,
+-- then its issues.
 function M.list_data()
     return {
-        version = 6,
-        epics = {
-            {
-                path = "projects/web/epics/2-redesign.md",
-                project = "web",
-                ref = "web:2",
-                title = "Redesign",
-                status = "open",
-            },
-        },
+        version = 7,
         issues = {
-            {
-                path = "projects/web/issues/5-fix-login.md",
-                project = "web",
-                ref = "web:5",
-                title = "Fix login",
-                status = "open",
-                blocked = true,
-                plan = "now",
-                type = "bug",
-            },
             {
                 path = "projects/api/issues/1-add-retries.md",
                 project = "api",
                 ref = "api:1",
                 title = "Add retries",
+                type = "feature",
                 status = "open",
                 blocked = false,
                 plan = "next",
-                type = "feature",
+                priority = 5,
+                effective_priority = 5,
             },
             {
                 path = "projects/api/issues/3-ship-v2.md",
                 project = "api",
                 ref = "api:3",
                 title = "Ship v2",
+                type = "task",
                 status = "done",
                 blocked = false,
                 plan = "now",
-                type = "task",
+                priority = 3,
+                effective_priority = 3,
             },
             {
                 path = "projects/api/issues/9-idea.md",
@@ -56,16 +42,32 @@ function M.list_data()
                 blocked = false,
                 plan = "backlog",
             },
-        },
-        todos = {
             {
-                path = "projects/api/todos/4-renew-cert.md",
-                project = "api",
-                ref = "api:4",
-                title = "Renew cert",
+                path = "projects/web/issues/2-redesign.md",
+                project = "web",
+                ref = "web:2",
+                title = "Redesign",
+                type = "epic",
                 status = "open",
                 blocked = false,
-                due = "2027-01-10",
+                effective_due = "2027-03-01",
+                priority = 8,
+                effective_priority = 8,
+                done = 0,
+                total = 1,
+            },
+            {
+                path = "projects/web/issues/5-fix-login.md",
+                project = "web",
+                ref = "web:5",
+                title = "Fix login",
+                type = "bug",
+                status = "open",
+                blocked = true,
+                plan = "now",
+                priority = 2.5,
+                effective_priority = 9,
+                raised_by = "api:1",
             },
         },
     }

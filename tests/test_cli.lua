@@ -4,16 +4,16 @@ local cli = require("muspel.cli")
 
 describe("cli.decode", function()
     it("returns the data of a supported version", function()
-        local data, err = cli.decode('{"version": 6, "issues": []}')
+        local data, err = cli.decode('{"version": 7, "issues": []}')
 
-        eq({ data, err }, { { version = 6, issues = {} }, nil })
+        eq({ data, err }, { { version = 7, issues = {} }, nil })
     end)
 
     it("refuses a version it does not know", function()
         local data, err = cli.decode('{"version": 5, "issues": []}')
 
         eq(data, nil)
-        eq(err, "muspel: JSON version 5 is not supported; this plugin reads version 6")
+        eq(err, "muspel: JSON version 5 is not supported; this plugin reads version 7")
     end)
 
     it("refuses output that is not JSON", function()

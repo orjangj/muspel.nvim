@@ -1,8 +1,6 @@
 -- Notes and findings from muspel's JSON, as entries for a list.
 local M = {}
 
-local KINDS = { { "epic", "epics" }, { "issue", "issues" }, { "todo", "todos" } }
-
 ---The status the `muspel list` table shows: `draft` for an open issue that is not ranked yet, `blocked` for an open
 ---note that waits for open work, else the stored status.
 local function status(row)
@@ -12,50 +10,41 @@ local function status(row)
     return (row.status == "open" and row.blocked) and "blocked" or row.status
 end
 
-local function when(kind, row)
-    if kind == "issue" then
-        return row.status == "open" and row.plan or "-"
+---An open issue's plan, else its due date: an epic's own, or the one an issue is ranked by.
+local function when(row)
+    if row.type ~= "epic" and row.status == "open" and row.plan then
+        return row.plan
     end
     return row.effective_due or row.due or "-"
 end
 
----The notes of a `muspel list --json` result, in the order of the `muspel list` table: by project, then epics,
----issues and todos, each in the list's own order. Drafts are among the issues and epics.
+---The priority as `muspel list` shows it: `3`, `9^` when an issue it blocks raises it to 9, `-` for a draft.
+local function priority(row)
+    if row.raised_by then
+        return ("%g^"):format(row.effective_priority)
+    end
+    return row.priority and ("%g"):format(row.priority) or "-"
+end
+
+---The notes of a `muspel list --json` result, in the list's order, which is the order of the `muspel list` table.
+---Epics and drafts are among them.
 function M.from_list(data, root)
-    local projects, seen = {}, {}
-    for _, pair in ipairs(KINDS) do
-        for _, row in ipairs(data[pair[2]] or {}) do
-            if not seen[row.project] then
-                seen[row.project] = true
-                table.insert(projects, row.project)
-            end
-        end
-    end
-    table.sort(projects)
-    local result = {}
-    for _, project in ipairs(projects) do
-        for _, pair in ipairs(KINDS) do
-            local kind, key = pair[1], pair[2]
-            for _, row in ipairs(data[key] or {}) do
-                if row.project == project then
-                    table.insert(result, {
-                        ref = row.ref,
-                        kind = kind,
-                        status = status(row) or "-",
-                        when = when(kind, row),
-                        title = row.title,
-                        path = root .. "/" .. row.path,
-                    })
-                end
-            end
-        end
-    end
-    return result
+    return vim.tbl_map(function(row)
+        return {
+            ref = row.ref,
+            type = row.type or "-",
+            status = status(row) or "-",
+            when = when(row),
+            priority = priority(row),
+            title = row.title,
+            path = root .. "/" .. row.path,
+        }
+    end, data.issues or {})
 end
 
 ---One line per entry, columns padded to their widest cell, two spaces apart.
 function M.text(list)
-    local fields = { "ref", "kind", "status", "when" }
+    local fields = { "ref", "type", "status", "when", "priority" }
     local widths = {}
     for _, field in ipairs(fields) do
         widths[field] = 0

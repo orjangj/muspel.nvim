@@ -36,7 +36,7 @@ The plugin sets no keymaps. Bind the commands below to keys you choose.
 
 ## Commands
 
-`:MuspelList [args]` lists the open epics, issues and todos of the project you work in, in the order of the
+`:MuspelList [args]` lists the open epics and issues of the project you work in, in the order of the
 `muspel list` table. The project is the one `muspel project which` names for Neovim's working directory. It
 includes `shared` issues whose `projects` field names it, as `muspel list -p <project>` does. Outside a linked
 checkout, the list holds every project, and a message says so.
@@ -50,13 +50,14 @@ looked up again on the next listing, so linking it takes effect at once.
 The arguments go to `muspel list` unchanged, so `:MuspelList --status blocked` shows the blocked notes of your
 project, and `:MuspelList --status draft` its drafts: issues without a type or a full score. An argument that names a project, such as `-p api`, takes the place of the lookup.
 
-Each line shows the ref, kind, status, plan or due date, and title:
+Each line shows the ref, type, status, plan or due date, priority and title. A draft without a type shows `-`,
+and `9^` is a priority raised to 9 by an issue that waits for this one:
 
 ```
-api:1  issue  open     next        Add retries
-api:2  issue  blocked  now         Fix login
-api:9  issue  draft    backlog     Retry on timeouts
-api:4  todo   open     2027-01-10  Renew cert
+api:3  epic     open     2027-03-01  8   Checkout rework
+api:1  feature  open     next        5   Add retries
+api:2  bug      open     now         9^  Fix login
+api:9  -        draft    backlog     -   Retry on timeouts
 ```
 
 In the quickfix list, Enter opens the note. In Telescope, the preview shows the note, Tab marks several notes, and
