@@ -7,13 +7,13 @@ describe("entries.from_list", function()
     it("gives no entries for an empty list", function()
         local data = { version = 7, issues = {} }
 
-        eq(entries.from_list(data, helpers.ROOT), {})
+        eq(entries.from_list(data, helpers.ROOT, helpers.TODAY), {})
     end)
 
     it("keeps the order of the list", function()
         local refs = vim.tbl_map(function(e)
             return e.ref
-        end, entries.from_list(helpers.list_data(), helpers.ROOT))
+        end, entries.from_list(helpers.list_data(), helpers.ROOT, helpers.TODAY))
 
         eq(refs, { "api:1", "api:3", "api:9", "web:2", "web:5" })
     end)
@@ -21,27 +21,27 @@ describe("entries.from_list", function()
     it("lists a draft without a type as - with draft as its status", function()
         local draft = vim.tbl_filter(function(e)
             return e.ref == "api:9"
-        end, entries.from_list(helpers.list_data(), helpers.ROOT))[1]
+        end, entries.from_list(helpers.list_data(), helpers.ROOT, helpers.TODAY))[1]
 
-        eq({ draft.type, draft.status, draft.when, draft.priority }, { "-", "draft", "backlog", "-" })
+        eq({ draft.type, draft.status, draft.plan, draft.due, draft.priority }, { "-", "draft", "backlog", "-", "-" })
     end)
 
     it("makes the path absolute under the realm root", function()
-        local first = entries.from_list(helpers.list_data(), helpers.ROOT)[1]
+        local first = entries.from_list(helpers.list_data(), helpers.ROOT, helpers.TODAY)[1]
 
         eq(first.path, "/realm/projects/api/issues/1-add-retries.md")
     end)
 
-    it("shows an open issue's plan, a blocked issue's status and an epic's due date", function()
+    it("shows an open issue's plan, a blocked issue's status and an epic's days left", function()
         local by_ref = {}
-        for _, e in ipairs(entries.from_list(helpers.list_data(), helpers.ROOT)) do
+        for _, e in ipairs(entries.from_list(helpers.list_data(), helpers.ROOT, helpers.TODAY)) do
             by_ref[e.ref] = e
         end
 
-        eq({ by_ref["api:1"].status, by_ref["api:1"].when }, { "open", "next" })
-        eq({ by_ref["web:5"].status, by_ref["web:5"].when }, { "blocked", "now" })
-        eq({ by_ref["api:3"].status, by_ref["api:3"].when }, { "done", "-" })
-        eq({ by_ref["web:2"].type, by_ref["web:2"].when }, { "epic", "2027-03-01" })
+        eq({ by_ref["api:1"].status, by_ref["api:1"].plan, by_ref["api:1"].due }, { "open", "next", "-" })
+        eq({ by_ref["web:5"].status, by_ref["web:5"].plan }, { "blocked", "now" })
+        eq({ by_ref["api:3"].status, by_ref["api:3"].plan }, { "done", "-" })
+        eq({ by_ref["web:2"].type, by_ref["web:2"].plan, by_ref["web:2"].due }, { "epic", "-", "+45d" })
     end)
 end)
 
@@ -61,14 +61,24 @@ describe("entries.from_list with unset fields", function()
             },
         }
 
-        eq(entries.from_list(data, helpers.ROOT)[1].when, "-")
+        eq(entries.from_list(data, helpers.ROOT, helpers.TODAY)[1].due, "-")
+    end)
+
+    it("shows 0d for a due date today and a negative count when it is past", function()
+        local data = helpers.list_data()
+        data.issues[1].effective_due = "2027-01-15"
+        data.issues[2].effective_due = "2027-01-12"
+
+        local list = entries.from_list(data, helpers.ROOT, helpers.TODAY)
+
+        eq({ list[1].due, list[2].due }, { "0d", "-3d" })
     end)
 end)
 
 describe("entries.from_list priority", function()
     it("shows the own priority, or the raised one with ^", function()
         local by_ref = {}
-        for _, e in ipairs(entries.from_list(helpers.list_data(), helpers.ROOT)) do
+        for _, e in ipairs(entries.from_list(helpers.list_data(), helpers.ROOT, helpers.TODAY)) do
             by_ref[e.ref] = e
         end
 
@@ -78,12 +88,12 @@ end)
 
 describe("entries.text", function()
     it("pads each column to its widest cell, two spaces apart", function()
-        local list = entries.from_list(helpers.list_data(), helpers.ROOT)
+        local list = entries.from_list(helpers.list_data(), helpers.ROOT, helpers.TODAY)
 
         local lines = entries.text(list)
 
-        eq(lines[1], "api:1  feature  open     next        5   Add retries")
-        eq(lines[5], "web:5  bug      blocked  now         9^  Fix login")
+        eq(lines[1], "api:1  feature  open     next     -     5   Add retries")
+        eq(lines[5], "web:5  bug      blocked  now      -     9^  Fix login")
     end)
 end)
 

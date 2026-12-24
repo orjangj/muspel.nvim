@@ -54,7 +54,7 @@ describe("commands", function()
         wait_for_qf("muspel list")
 
         local items = child.lua_get("vim.tbl_map(function(i) return i.text end, vim.fn.getqflist())")
-        eq(items, { "api:1  feature  open  next  5   Add retries", "api:2  bug      open  now   13  Fix login" })
+        eq(items, { "api:1  feature  open  next  -  5   Add retries", "api:2  bug      open  now   -  13  Fix login" })
         eq(vim.tbl_contains(log_lines(), "muspel list -p api --json"), true)
     end)
 

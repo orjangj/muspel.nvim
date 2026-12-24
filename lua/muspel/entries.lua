@@ -10,12 +10,24 @@ local function status(row)
     return (row.status == "open" and row.blocked) and "blocked" or row.status
 end
 
----An open issue's plan, else its due date: an epic's own, or the one an issue is ranked by.
-local function when(row)
-    if row.type ~= "epic" and row.status == "open" and row.plan then
-        return row.plan
+---An open issue's plan; `-` for an epic or a closed issue.
+local function plan(row)
+    return (row.type ~= "epic" and row.status == "open" and row.plan) or "-"
+end
+
+---The day number of a `YYYY-MM-DD` date, at noon so a daylight saving change does not shift it.
+local function day(date)
+    local y, m, d = date:match("^(%d+)-(%d+)-(%d+)$")
+    return math.floor(os.time({ year = tonumber(y), month = tonumber(m), day = tonumber(d), hour = 12 }) / 86400)
+end
+
+---The days left to the date a note is ranked by, as `muspel list` shows them: `+12d`, `0d`, `-3d`, or `-`.
+local function due(row, today)
+    if not row.effective_due then
+        return "-"
     end
-    return row.effective_due or row.due or "-"
+    local left = day(row.effective_due) - day(today)
+    return left == 0 and "0d" or ("%+dd"):format(left)
 end
 
 ---The priority as `muspel list` shows it: `3`, `9^` when an issue it blocks raises it to 9, `-` for a draft.
@@ -27,14 +39,16 @@ local function priority(row)
 end
 
 ---The notes of a `muspel list --json` result, in the list's order, which is the order of the `muspel list` table.
----Epics and drafts are among them.
-function M.from_list(data, root)
+---Epics and drafts are among them. today: `YYYY-MM-DD` to count due dates from; the real date when nil.
+function M.from_list(data, root, today)
+    today = today or os.date("%Y-%m-%d")
     return vim.tbl_map(function(row)
         return {
             ref = row.ref,
             type = row.type or "-",
             status = status(row) or "-",
-            when = when(row),
+            plan = plan(row),
+            due = due(row, today),
             priority = priority(row),
             title = row.title,
             path = root .. "/" .. row.path,
@@ -44,7 +58,7 @@ end
 
 ---One line per entry, columns padded to their widest cell, two spaces apart.
 function M.text(list)
-    local fields = { "ref", "type", "status", "when", "priority" }
+    local fields = { "ref", "type", "status", "plan", "due", "priority" }
     local widths = {}
     for _, field in ipairs(fields) do
         widths[field] = 0

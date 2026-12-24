@@ -50,14 +50,15 @@ looked up again on the next listing, so linking it takes effect at once.
 The arguments go to `muspel list` unchanged, so `:MuspelList --status blocked` shows the blocked notes of your
 project, and `:MuspelList --status draft` its drafts: issues without a type or a full score. An argument that names a project, such as `-p api`, takes the place of the lookup.
 
-Each line shows the ref, type, status, plan or due date, priority and title. A draft without a type shows `-`,
-and `9^` is a priority raised to 9 by an issue that waits for this one:
+Each line shows the columns of the `muspel list` table: ref, type, status, plan, days left to the due date,
+priority and title. An empty cell shows `-`, and `9^` is a priority raised to 9 by an issue that waits for this
+one:
 
 ```
-api:3  epic     open     2027-03-01  8   Checkout rework
-api:1  feature  open     next        5   Add retries
-api:2  bug      open     now         9^  Fix login
-api:9  -        draft    backlog     -   Retry on timeouts
+api:3  epic     open     -        +45d  8   Checkout rework
+api:1  feature  open     next     -     5   Add retries
+api:2  bug      open     now      +12d  9^  Fix login
+api:9  -        draft    backlog  -     -   Retry on timeouts
 ```
 
 In the quickfix list, Enter opens the note. In Telescope, the preview shows the note, Tab marks several notes, and

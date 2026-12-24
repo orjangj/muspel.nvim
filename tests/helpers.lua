@@ -2,6 +2,9 @@ local M = {}
 
 M.ROOT = "/realm"
 
+-- The date the due dates of list_data are counted from: the epic web:2 is due in 45 days.
+M.TODAY = "2027-01-15"
+
 -- A `muspel list --json` result in two projects, in the order of the `muspel list` table: per project its epics,
 -- then its issues.
 function M.list_data()
