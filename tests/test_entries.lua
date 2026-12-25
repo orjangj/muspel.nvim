@@ -86,6 +86,50 @@ describe("entries.from_list priority", function()
     end)
 end)
 
+describe("entries.short_ref", function()
+    local GH_ISSUE = "https://github.com/acme/shop/issues/12"
+    local GH_PR = "https://github.com/acme/shop/pull/7"
+    local JIRA = "https://acme.atlassian.net/browse/API-18"
+    local BB_PR = "https://bitbucket.org/acme/web/pull-requests/1"
+
+    it("is empty for no links", function()
+        eq(entries.short_ref({}), "")
+    end)
+
+    it("shows a GitHub issue or pull request as owner/repo#N", function()
+        eq({ entries.short_ref({ GH_ISSUE }), entries.short_ref({ GH_PR }) }, { "acme/shop#12", "acme/shop#7" })
+    end)
+
+    it("shows a Jira link as its key", function()
+        eq(entries.short_ref({ JIRA }), "API-18")
+    end)
+
+    it("shows a Bitbucket pull request as owner/repo#N", function()
+        eq(entries.short_ref({ BB_PR }), "acme/web#1")
+    end)
+
+    it("shows another link as its last path part", function()
+        eq(entries.short_ref({ "https://example.com/tickets/77/" }), "77")
+    end)
+
+    it("counts the links after the first", function()
+        eq(entries.short_ref({ GH_ISSUE, JIRA, BB_PR }), "acme/shop#12 +2")
+    end)
+end)
+
+describe("entries.from_list upstream", function()
+    it("shows - for a note without upstream links", function()
+        eq(entries.from_list(helpers.list_data(), helpers.ROOT, helpers.TODAY)[1].upstream, "-")
+    end)
+
+    it("shows the short label of a note's upstream links", function()
+        local data = helpers.list_data()
+        data.issues[1].upstream = { "https://github.com/acme/shop/issues/12" }
+
+        eq(entries.from_list(data, helpers.ROOT, helpers.TODAY)[1].upstream, "acme/shop#12")
+    end)
+end)
+
 describe("entries.text", function()
     it("pads each column to its widest cell, two spaces apart", function()
         local list = entries.from_list(helpers.list_data(), helpers.ROOT, helpers.TODAY)
@@ -94,6 +138,16 @@ describe("entries.text", function()
 
         eq(lines[1], "api:1  feature  open     next     -     5   Add retries")
         eq(lines[5], "web:5  bug      blocked  now      -     9^  Fix login")
+    end)
+
+    it("adds an upstream column before the title when a note has upstream links", function()
+        local data = helpers.list_data()
+        data.issues[1].upstream = { "https://github.com/acme/shop/issues/12" }
+
+        local lines = entries.text(entries.from_list(data, helpers.ROOT, helpers.TODAY))
+
+        eq(lines[1], "api:1  feature  open     next     -     5   acme/shop#12  Add retries")
+        eq(lines[5], "web:5  bug      blocked  now      -     9^  -             Fix login")
     end)
 end)
 

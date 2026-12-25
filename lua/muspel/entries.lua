@@ -38,6 +38,39 @@ local function priority(row)
     return row.priority and ("%g"):format(row.priority) or "-"
 end
 
+---True when the rest of a link after its number is empty, a `/`, or a query or fragment, as muspel accepts it.
+local function ends_link(rest)
+    return rest:match("^/?$") ~= nil or rest:match("^/?[?#]") ~= nil
+end
+
+---The label of one upstream link: `owner/repo#N` for a GitHub issue or pull request and a Bitbucket pull request,
+---the key for a Jira link, else the link's last path part.
+local function label(url)
+    local _, key, rest = url:match("^https://([%l%d%-]+)%.atlassian%.net/browse/(%u[%u%d_]*%-%d+)(.*)$")
+    if key and ends_link(rest) then
+        return key
+    end
+    local owner, repo, kind, number
+    owner, repo, kind, number, rest = url:match("^https://github%.com/([^/]+)/([^/]+)/(%a+)/(%d+)(.*)$")
+    if owner and (kind == "issues" or kind == "pull") and ends_link(rest) then
+        return ("%s/%s#%s"):format(owner, repo, number)
+    end
+    owner, repo, number, rest = url:match("^https://bitbucket%.org/([^/]+)/([^/]+)/pull%-requests/(%d+)(.*)$")
+    if owner and (rest == "" or rest:sub(1, 1) == "/") then
+        return ("%s/%s#%s"):format(owner, repo, number)
+    end
+    return (url:gsub("/+$", "")):match("([^/]*)$")
+end
+
+---A short label for a note's upstream links, as the UPSTREAM column of `muspel list` shows it: the first link's
+---label, then `+N` for the N others; "" for none.
+function M.short_ref(urls)
+    if #urls == 0 then
+        return ""
+    end
+    return label(urls[1]) .. (#urls > 1 and (" +%d"):format(#urls - 1) or "")
+end
+
 ---The notes of a `muspel list --json` result, in the list's order, which is the order of the `muspel list` table.
 ---Epics and drafts are among them. today: `YYYY-MM-DD` to count due dates from; the real date when nil.
 function M.from_list(data, root, today)
@@ -50,15 +83,22 @@ function M.from_list(data, root, today)
             plan = plan(row),
             due = due(row, today),
             priority = priority(row),
+            upstream = row.upstream and #row.upstream > 0 and M.short_ref(row.upstream) or "-",
             title = row.title,
             path = root .. "/" .. row.path,
         }
     end, data.issues or {})
 end
 
----One line per entry, columns padded to their widest cell, two spaces apart.
+---One line per entry, columns padded to their widest cell, two spaces apart. The upstream column comes before the
+---title, and only when an entry has upstream links.
 function M.text(list)
     local fields = { "ref", "type", "status", "plan", "due", "priority" }
+    if vim.iter(list):any(function(e)
+        return e.upstream ~= "-"
+    end) then
+        table.insert(fields, "upstream")
+    end
     local widths = {}
     for _, field in ipairs(fields) do
         widths[field] = 0

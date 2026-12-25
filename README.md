@@ -61,6 +61,15 @@ api:2  bug      open     now      +12d  9^  Fix login
 api:9  -        draft    backlog  -     -   Retry on timeouts
 ```
 
+When a listed note has upstream links, an upstream column comes before the title. It shows the first link as
+`owner/repo#N` for GitHub and Bitbucket, the key for Jira, then `+N` when N more links follow:
+
+```
+api:1  feature  open     next     -     5   acme/api#12  Add retries
+api:2  bug      open     now      +12d  9^  API-18 +1    Fix login
+api:9  -        draft    backlog  -     -   -            Retry on timeouts
+```
+
 In the quickfix list, Enter opens the note. In Telescope, the preview shows the note, Tab marks several notes, and
 `<C-s>` sends the marked notes, or the one under the cursor.
 
