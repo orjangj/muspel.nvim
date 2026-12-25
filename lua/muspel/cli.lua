@@ -1,7 +1,7 @@
 -- Running the muspel CLI and reading its versioned JSON.
 local M = {}
 
-M.VERSION = 8
+M.VERSION = 9
 
 ---Decode `--json` output; nil and a message when it is not JSON or not a version this plugin reads.
 function M.decode(stdout)
