@@ -9,7 +9,7 @@ M.TODAY = "2027-01-15"
 -- then its issues.
 function M.list_data()
     return {
-        version = 7,
+        version = 8,
         issues = {
             {
                 path = "projects/api/issues/1-add-retries.md",

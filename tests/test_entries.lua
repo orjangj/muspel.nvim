@@ -5,7 +5,7 @@ local helpers = require("tests.helpers")
 
 describe("entries.from_list", function()
     it("gives no entries for an empty list", function()
-        local data = { version = 7, issues = {} }
+        local data = { version = 8, issues = {} }
 
         eq(entries.from_list(data, helpers.ROOT, helpers.TODAY), {})
     end)
@@ -48,7 +48,7 @@ end)
 describe("entries.from_list with unset fields", function()
     it("shows - for an epic without a due date", function()
         local data = {
-            version = 7,
+            version = 8,
             issues = {
                 {
                     path = "projects/api/issues/1-e.md",
@@ -100,7 +100,7 @@ end)
 describe("entries.from_findings", function()
     it("turns each finding into a quickfix item at the note's first line", function()
         local data = {
-            version = 7,
+            version = 8,
             findings = {
                 { path = "projects/api/issues/1-a.md", level = "warning", message = "not scored" },
                 { path = "projects/api/issues/2-b.md", level = "error", message = "bad due" },
